@@ -42,7 +42,8 @@ const Sidebar = () => {
     { name: 'Vendor Search', path: '/party-search', icon: Search },
     { name: 'Quotation', path: '/quotation', icon: FileText },
     { name: 'Purchase Order', path: '/purchase-order', icon: FileText },
-    { name: 'SO', path: '/sales-order', icon: FileText }
+    { name: 'SO', path: '/sales-order', icon: FileText },
+    { name: 'Rate Enquiry', path: '/rate-enquiry', icon: FileText }
   ];
 
   // Check if current path is active

@@ -287,70 +287,70 @@ const VendorSearch = () => {
   }
 
   return (
-    <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="min-h-screen relative bg-[#f4f7f9] px-2 py-4 sm:px-6 sm:py-8 sm:px-6 lg:px-8 overflow-hidden">
-      <div className="mx-auto max-w-7xl space-y-8">
+    <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="min-h-screen relative bg-[#f4f7f9] px-2 py-3 sm:px-4 overflow-hidden">
+      <div className="w-full space-y-4">
         
         {/* Dynamic Header Section */}
-        <motion.section variants={fadeInUp} className="relative overflow-hidden rounded-[1.5rem] sm:rounded-[2.5rem] bg-[linear-gradient(135deg,#020617,#0f172a_30%,#0e7490_100%)] text-white shadow-2xl shadow-sky-900/10">
+        <motion.section variants={fadeInUp} className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#020617,#0f172a_30%,#0e7490_100%)] text-white shadow-xl shadow-sky-900/10">
            {/* Animated Orbs Background */}
            <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <motion.div animate={{ rotate: 360 }} transition={{ duration: 150, repeat: Infinity, ease: "linear" }} className="absolute -right-[10%] -top-[40%] h-[800px] w-[800px] rounded-full bg-[radial-gradient(circle_at_center,rgba(6,182,212,0.15)_0%,transparent_60%)]" />
             <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
           </div>
 
-          <div className="relative z-10 grid gap-4 sm:gap-8 p-4 sm:p-10 lg:grid-cols-[1.4fr_0.6fr]">
+          <div className="relative z-10 grid gap-4 p-4 sm:p-5 lg:grid-cols-[1.5fr_0.5fr] lg:items-center">
             {/* Title & Stats */}
-            <div className="space-y-8">
-              <div className="space-y-3">
-                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }} className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-400/10 px-4 py-1.5 text-xs font-black uppercase tracking-widest text-sky-200 backdrop-blur-sm">
-                  <UserRound className="h-4 w-4" /> Global Directory
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }} className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-sky-200 backdrop-blur-sm">
+                  <UserRound className="h-3 w-3" /> Global Directory
                 </motion.div>
-                <h1 className="text-3xl sm:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-100 to-cyan-200">
+                <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-100 to-cyan-200">
                   Vendor Search
                 </h1>
-                <p className="max-w-xl text-sky-100/70 text-base sm:text-lg leading-relaxed font-light">
+                <p className="max-w-2xl text-sky-100/80 text-xs sm:text-sm leading-relaxed font-light">
                   Instantly locate vendor records using smart queries. Connect, verify, and monitor the complete supply chain network.
                 </p>
               </div>
 
               {/* Stats Grid (Mobile Responsive) */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {[
                   { label: "Providers", val: metrics.totalVendors },
                   { label: "Matches", val: metrics.matchingResults },
                   { label: "States", val: metrics.statesCovered },
                   { label: "Products", val: metrics.productsCovered },
                 ].map((stat, i) => (
-                  <motion.div key={stat.label} custom={i} variants={fadeInUp} className="group flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm transition-all hover:bg-white/10 hover:-translate-y-1">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200/80">{stat.label}</p>
-                    <p className="mt-1 text-xl sm:text-3xl font-black tabular-nums">{stat.val}</p>
+                  <motion.div key={stat.label} custom={i} variants={fadeInUp} className="group flex flex-col justify-center rounded-xl border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-sm transition-all hover:bg-white/10 hover:-translate-y-0.5">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-200/80">{stat.label}</p>
+                    <p className="mt-0.5 text-lg sm:text-2xl font-black tabular-nums">{stat.val}</p>
                   </motion.div>
                 ))}
               </div>
             </div>
 
             {/* Quick Insights / Add New Vendor Panel */}
-            <div className="flex flex-col gap-4 justify-between h-full">
+            <div className="flex flex-col gap-2.5 justify-between h-full">
                <motion.button 
                   whileHover={{ scale: 1.02 }} 
                   whileTap={{ scale: 0.98 }}
                   onClick={handleCreateNew}
-                  className="group relative flex w-full justify-center md:justify-between items-center rounded-[1.5rem] bg-gradient-to-br from-cyan-400 to-sky-600 p-5 shadow-lg shadow-cyan-900/40 transition-all hover:shadow-cyan-900/60"
+                  className="group relative flex w-full justify-center md:justify-between items-center rounded-xl bg-gradient-to-br from-cyan-400 to-sky-600 p-3.5 shadow-lg shadow-cyan-900/40 transition-all hover:shadow-cyan-900/60"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="rounded-xl bg-white/20 p-2.5 backdrop-blur-md">
-                      <Plus className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-lg bg-white/20 p-2 backdrop-blur-md">
+                      <Plus className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
                     </div>
                     <div className="text-left">
-                      <p className="text-lg font-black tracking-wide text-white">Add Vendor</p>
-                      <p className="text-xs font-semibold text-cyan-50">Onboard to master sheet</p>
+                      <p className="text-sm sm:text-base font-black tracking-wide text-white">Add Vendor</p>
+                      <p className="text-[11px] font-semibold text-cyan-50">Onboard to master sheet</p>
                     </div>
                   </div>
               </motion.button>
 
-              <div className="rounded-[1.5rem] border border-white/10 bg-white/5 p-6 backdrop-blur-md hidden sm:block">
-                <p className="text-xs font-bold uppercase tracking-widest text-cyan-400">Insight Radar</p>
-                <p className="mt-3 text-sm leading-relaxed text-sky-100/80">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md hidden sm:block">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-400">Insight Radar</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-sky-100/80">
                   Your search filters are currently targeting <span className="font-bold text-white">{filteredVendors.length}</span> verified profiles. Dropdowns actively reflect the live dataset available in the network.
                 </p>
               </div>
@@ -359,23 +359,23 @@ const VendorSearch = () => {
         </motion.section>
 
         {/* Mobile Filters Toggle Button */}
-        <div className="sm:hidden -mb-4">
+        <div className="sm:hidden -mb-2">
            <button 
              onClick={() => setMobileFiltersOpen((prev) => !prev)}
-             className="flex w-full items-center justify-between rounded-2xl bg-white p-4 shadow-sm border border-slate-200"
+             className="flex w-full items-center justify-between rounded-xl bg-white p-3 shadow-sm border border-slate-200"
             >
               <div className="flex items-center gap-2">
                 <Search className="h-4 w-4 text-slate-500" />
-                <span className="font-bold text-slate-800">Search & Filter</span>
+                <span className="font-bold text-sm text-slate-800">Search & Filter</span>
               </div>
-              <ChevronDown className={`h-5 w-5 text-slate-500 transition-transform ${mobileFiltersOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${mobileFiltersOpen ? 'rotate-180' : ''}`} />
            </button>
         </div>
 
-        <motion.div variants={staggerContainer} className="grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-[1.3fr_0.7fr] xl:grid-cols-[1fr_350px]">
+        <motion.div variants={staggerContainer} className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_0.6fr] xl:grid-cols-[1fr_320px]">
           
           {/* Main Content List */}
-          <motion.div variants={fadeInUp} className="flex flex-col gap-6">
+          <motion.div variants={fadeInUp} className="flex flex-col gap-4">
             
             {/* Intelligent Filter Bar (Visible natively on LG, conditionally on Mobile) */}
             <AnimatePresence>
@@ -384,19 +384,19 @@ const VendorSearch = () => {
                   initial={{ opacity: 0, height: 0, y: -20 }}
                   animate={{ opacity: 1, height: "auto", y: 0 }}
                   exit={{ opacity: 0, height: 0, y: -20 }}
-                  className="rounded-[2rem] border-2 border-slate-200 bg-white p-3 sm:p-5 shadow-lg shadow-slate-200/50 backdrop-blur-xl"
+                  className="rounded-2xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-200/50 backdrop-blur-xl"
                 >
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <div className="relative">
-                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                        <Search className="h-5 w-5 text-slate-400" />
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                        <Search className="h-4 w-4 text-slate-400" />
                       </div>
                       <input
                         type="text"
                         value={partyFilter}
                         onChange={(e) => setPartyFilter(e.target.value)}
                         placeholder="Search party, focus, or region..."
-                        className="h-12 sm:h-14 w-full rounded-2xl border border-slate-300 bg-slate-50 pl-12 pr-4 text-sm font-semibold text-slate-800 outline-none transition-all placeholder:text-slate-400 placeholder:font-medium focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10"
+                        className="h-10 sm:h-11 w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-4 text-sm font-semibold text-slate-800 outline-none transition-all placeholder:text-slate-400 placeholder:font-medium focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10"
                       />
                     </div>
                     
@@ -405,7 +405,7 @@ const VendorSearch = () => {
                         <select
                           value={productFilter}
                           onChange={(e) => setProductFilter(e.target.value)}
-                          className="h-12 sm:h-14 w-full appearance-none rounded-2xl border border-slate-300 bg-slate-50 pl-5 pr-10 text-sm font-semibold text-slate-800 outline-none transition-all focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 cursor-pointer"
+                          className="h-10 sm:h-11 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pl-4 pr-9 text-sm font-semibold text-slate-800 outline-none transition-all focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 cursor-pointer"
                         >
                           <option value="">All Commodities</option>
                           {productOptions.map((product) => (
@@ -434,91 +434,84 @@ const VendorSearch = () => {
             </AnimatePresence>
 
             {/* Vendor List */}
-            <div className="space-y-4">
+            <div className={filteredVendors.length === 0 ? "space-y-3" : "grid grid-cols-1 xl:grid-cols-2 gap-3"}>
               <AnimatePresence>
                 {filteredVendors.length === 0 ? (
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center rounded-[1.5rem] sm:rounded-[2.5rem] border-2 border-dashed border-slate-200 bg-white/50 px-6 py-20 text-center">
-                    <Search className="h-10 w-10 sm:h-12 sm:w-12 text-slate-300 mb-4" />
-                    <p className="text-lg font-bold text-slate-900">Zero Matches Found</p>
-                    <p className="text-sm font-medium text-slate-500 mt-2 max-w-sm">No vendors match your specific combination of filters. Try reducing the restrictions.</p>
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-white/50 px-6 py-14 text-center">
+                    <Search className="h-10 w-10 text-slate-300 mb-3" />
+                    <p className="text-base font-bold text-slate-900">Zero Matches Found</p>
+                    <p className="text-xs font-medium text-slate-500 mt-1.5 max-w-sm">No vendors match your specific combination of filters. Try reducing the restrictions.</p>
                   </motion.div>
                 ) : (
                   filteredVendors.map((vendor, position) => (
                     <motion.article
                       key={vendor.id}
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: position > 10 ? 0 : position * 0.05 }}
-                      className="group relative overflow-hidden rounded-xl sm:rounded-[2rem] border-2 border-slate-200 bg-white p-2 sm:p-7 shadow-md transition-all hover:border-sky-300 hover:shadow-2xl hover:shadow-sky-200 hover:-translate-y-1"
+                      transition={{ delay: position > 10 ? 0 : position * 0.03 }}
+                      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-all hover:border-sky-400 hover:shadow-md hover:shadow-sky-100 hover:-translate-y-0.5"
                     >
-                      <div className="absolute top-0 right-0 h-32 w-32 -translate-y-10 translate-x-10 rounded-full bg-slate-50 transition-colors group-hover:bg-sky-50/50" />
-                      
                       {/* Action Overlays */}
-                      <div className="absolute top-4 right-4 z-20 flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => handleEdit(vendor)} className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-emerald-500 shadow-md border border-slate-100 transition-transform hover:scale-110">
-                           <Pencil className="h-4 w-4" />
+                      <div className="absolute top-2.5 right-2.5 z-20 flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onClick={() => handleEdit(vendor)} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-emerald-600 shadow border border-slate-200 transition-transform hover:scale-110">
+                           <Pencil className="h-3.5 w-3.5" />
                         </button>
-                        <button onClick={() => handleDelete(vendor)} disabled={deletingId === vendor.id} className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-rose-500 shadow-md border border-slate-100 transition-transform hover:scale-110 disabled:opacity-50">
-                           {deletingId === vendor.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                        <button onClick={() => handleDelete(vendor)} disabled={deletingId === vendor.id} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-rose-600 shadow border border-slate-200 transition-transform hover:scale-110 disabled:opacity-50">
+                           {deletingId === vendor.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                         </button>
                       </div>
 
-                      <div className="relative z-10 grid gap-3 sm:gap-6 sm:grid-cols-[1fr_auto]">
+                      <div className="relative z-10 space-y-2.5">
                         {/* Primary Info */}
-                        <div className="space-y-2 sm:space-y-5">
-                          <div className="flex flex-wrap items-start gap-3 sm:gap-4">
-                            <div className="flex items-center justify-center h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-[1.2rem] bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-lg">
-                                <Building2 className="h-4 w-4 sm:h-6 sm:w-6" />
-                            </div>
-                            <div>
-                                <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">{vendor.partyName || "Unnamed Vendor"}</h3>
-                                <div className="mt-1 sm:mt-1.5 flex flex-wrap gap-1.5 sm:gap-2">
-                                  <span className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-slate-100 px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                                    <MapPin className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> {vendor.stateName || "Location TBA"}
-                                  </span>
-                                  <span className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-emerald-50 px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                                    <UserRound className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> {vendor.contactPerson || "Contact TBA"}
-                                  </span>
-                                </div>
-                            </div>
+                        <div className="flex items-start gap-2.5 pr-16">
+                          <div className="flex items-center justify-center h-9 w-9 rounded-xl bg-gradient-to-br from-slate-800 to-slate-950 text-white shadow-sm shrink-0">
+                              <Building2 className="h-4 w-4" />
                           </div>
-
-                          <div className="grid gap-2 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs sm:text-sm">
-                            <a href={vendor.whatsappNumber ? `tel:${vendor.whatsappNumber}` : undefined} className="flex items-center gap-2 sm:gap-3 rounded-xl sm:rounded-2xl bg-slate-50 px-2.5 py-2 sm:px-4 sm:py-3 transition-colors hover:bg-slate-100 cursor-pointer">
-                              <Phone className="h-4 w-4 sm:h-5 sm:w-5 text-sky-500 shrink-0" />
-                              <span className="font-semibold text-slate-700 truncate">{vendor.whatsappNumber || "No Phone"}</span>
-                            </a>
-                            <div className="flex items-center gap-2 sm:gap-3 rounded-xl sm:rounded-2xl bg-slate-50 px-2.5 py-2 sm:px-4 sm:py-3">
-                              <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5 text-amber-500 shrink-0" />
-                              <span className="font-semibold text-slate-700 truncate">{vendor.gstNumber || "No GST ID"}</span>
-                            </div>
-                            <div className="flex items-center gap-2 sm:gap-3 rounded-xl sm:rounded-2xl bg-slate-50 px-2.5 py-2 sm:px-4 sm:py-3 sm:col-span-2 lg:col-span-1">
-                              <BadgeIndianRupee className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-500 shrink-0" />
-                              <span className="font-semibold text-slate-700 truncate">{formatPurchaseDate(vendor.lastPurchaseDate)}</span>
-                            </div>
+                          <div className="min-w-0">
+                              <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate">{vendor.partyName || "Unnamed Vendor"}</h3>
+                              <div className="mt-1 flex flex-wrap gap-1.5">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                                  <MapPin className="h-2.5 w-2.5" /> {vendor.stateName || "Location TBA"}
+                                </span>
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                                  <UserRound className="h-2.5 w-2.5" /> {vendor.contactPerson || "Contact TBA"}
+                                </span>
+                              </div>
                           </div>
-
-                          {vendor.billingAddress && (
-                            <p className="text-xs sm:text-[13px] leading-relaxed font-medium text-slate-500 pl-1 border-l-2 border-slate-200 ml-1">
-                              {vendor.billingAddress}
-                            </p>
-                          )}
                         </div>
 
+                        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 text-xs">
+                          <a href={vendor.whatsappNumber ? `tel:${vendor.whatsappNumber}` : undefined} className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 transition-colors hover:bg-slate-100 cursor-pointer">
+                            <Phone className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                            <span className="font-semibold text-slate-700 truncate">{vendor.whatsappNumber || "No Phone"}</span>
+                          </a>
+                          <div className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5">
+                            <ShieldCheck className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                            <span className="font-semibold text-slate-700 truncate">{vendor.gstNumber || "No GST ID"}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5">
+                            <BadgeIndianRupee className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                            <span className="font-semibold text-slate-700 truncate">{formatPurchaseDate(vendor.lastPurchaseDate)}</span>
+                          </div>
+                        </div>
+
+                        {vendor.billingAddress && (
+                          <p className="text-[11px] font-medium text-slate-500 pl-2 border-l-2 border-slate-200 line-clamp-1">
+                            {vendor.billingAddress}
+                          </p>
+                        )}
+
                         {/* Product Tags */}
-                        <div className="sm:border-l sm:border-slate-100 sm:pl-6 min-w-[200px]">
-                           <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-2 sm:mb-3">Commodities Segment</p>
-                           <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                              {getProductTags(vendor.productsTheySell).length > 0 ? (
-                                getProductTags(vendor.productsTheySell).map((product) => (
-                                  <span key={`${vendor.id}-${product}`} className="rounded-md sm:rounded-[0.8rem] border border-sky-100 bg-sky-50 px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-bold text-sky-800 shadow-sm">
-                                    {product}
-                                  </span>
-                                ))
-                              ) : (
-                                <span className="rounded-md sm:rounded-[0.8rem] bg-slate-100 px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-bold text-slate-500">Unspecified</span>
-                              )}
-                           </div>
+                        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                            {getProductTags(vendor.productsTheySell).length > 0 ? (
+                              getProductTags(vendor.productsTheySell).map((product) => (
+                                <span key={`${vendor.id}-${product}`} className="rounded-md border border-sky-100 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800">
+                                  {product}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">Unspecified</span>
+                            )}
                         </div>
                       </div>
                     </motion.article>
@@ -529,8 +522,8 @@ const VendorSearch = () => {
           </motion.div>
 
           {/* Compact View Side Panel */}
-          <motion.div variants={fadeInUp} className="hidden sm:flex flex-col gap-5 h-max rounded-[1.5rem] sm:rounded-[2.5rem] border border-white/60 bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/40 sticky top-24">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-5">
+          <motion.div variants={fadeInUp} className="hidden sm:flex flex-col gap-3 h-max rounded-2xl border border-white/60 bg-white p-4 shadow-lg shadow-slate-200/40 sticky top-20">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.25em] text-violet-500">Compact List</p>
                 <h2 className="mt-1 text-xl font-black tracking-tight text-slate-900">Directory Overview</h2>

@@ -228,44 +228,38 @@ const SalesOrder = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_#ddd6fe,_#f5f3ff_25%,_#f8fafc_55%,_#ede9fe_100%)] px-2 py-4 sm:px-6 sm:py-5 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        {debugInfo && (
-          <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-4 font-mono text-[10px] text-violet-900 backdrop-blur-sm overflow-auto max-h-40">
-            <strong>DEBUG RAW DATA:</strong> {debugInfo}
-          </div>
-        )}
-
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_#ddd6fe,_#f5f3ff_25%,_#f8fafc_55%,_#ede9fe_100%)] px-2 py-3 sm:px-4">
+      <div className="w-full space-y-3">
         {/* Hero Header */}
-        <section className="overflow-hidden rounded-[1.25rem] sm:rounded-[2rem] bg-[linear-gradient(135deg,#020617,#4c1d95_40%,#6d28d9_100%)] text-white shadow-[0_30px_80px_-35px_rgba(109,40,217,0.7)]">
-          <div className="grid gap-4 sm:gap-6 px-2 py-4 sm:px-6 sm:py-5 sm:px-8 lg:grid-cols-[1.4fr_0.6fr]">
+        <section className="overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#020617,#4c1d95_40%,#6d28d9_100%)] text-white shadow-[0_20px_50px_-30px_rgba(109,40,217,0.7)]">
+          <div className="grid gap-3 px-4 py-3 sm:px-5 sm:py-4 lg:grid-cols-[1.5fr_0.5fr] lg:items-center">
 
             {/* Left: Title + Stats */}
-            <div className="space-y-5">
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-300">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-violet-300">
                   Sales Orders
                 </p>
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight sm:text-4xl">
+                <h1 className="text-lg sm:text-2xl font-bold tracking-tight">
                   SO Command Center
                 </h1>
-                <p className="text-sm leading-7 text-violet-100">
+                <p className="text-xs text-violet-100">
                   Live sales order records fetched directly from your Google Sheet.
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
-                <div className="rounded-2xl border border-white/10 bg-white/10 p-4">
-                  <p className="text-xs uppercase tracking-[0.18em] text-violet-200">Total SOs</p>
-                  <p className="mt-2 text-xl sm:text-2xl font-bold">{orders.length}</p>
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="rounded-xl border border-white/10 bg-white/10 px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-violet-200">Total SOs</p>
+                  <p className="mt-0.5 text-lg sm:text-xl font-bold">{orders.length}</p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-white/10 p-4">
-                  <p className="text-xs uppercase tracking-[0.18em] text-violet-200">Filtered</p>
-                  <p className="mt-2 text-xl sm:text-2xl font-bold">{filtered.length}</p>
+                <div className="rounded-xl border border-white/10 bg-white/10 px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-violet-200">Filtered</p>
+                  <p className="mt-0.5 text-lg sm:text-xl font-bold">{filtered.length}</p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-white/10 p-4">
-                  <p className="text-xs uppercase tracking-[0.18em] text-violet-200">With PDF</p>
-                  <p className="mt-2 text-xl sm:text-2xl font-bold">
+                <div className="rounded-xl border border-white/10 bg-white/10 px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-violet-200">With PDF</p>
+                  <p className="mt-0.5 text-lg sm:text-xl font-bold">
                     {orders.filter((o) => o.pdfUrl).length}
                   </p>
                 </div>
@@ -273,32 +267,28 @@ const SalesOrder = () => {
             </div>
 
             {/* Right: New SO Button + Search */}
-            <div className="flex flex-col gap-4 rounded-[1.75rem] border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-200">
-                Quick Actions
-              </p>
-
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur-sm">
               <button
                 onClick={() => window.open(SO_FORM_URL, "_blank")}
-                className="group flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-left text-violet-900 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+                className="group flex items-center gap-2.5 rounded-xl bg-white px-3.5 py-2.5 text-left text-violet-900 shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
               >
-                <div className="rounded-xl bg-violet-600 p-2 text-white">
-                  <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
+                <div className="rounded-lg bg-violet-600 p-1.5 text-white">
+                  <Plus className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="font-bold text-sm">New Sales Order</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Open SO form in new tab</p>
+                  <p className="font-bold text-xs sm:text-sm">New Sales Order</p>
+                  <p className="text-[11px] text-slate-500">Open SO form in new tab</p>
                 </div>
-                <ExternalLink className="ml-auto h-4 w-4 text-slate-400 group-hover:text-violet-600 transition" />
+                <ExternalLink className="ml-auto h-3.5 w-3.5 text-slate-400 group-hover:text-violet-600 transition" />
               </button>
 
-              <div className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3">
-                <Search className="h-4 w-4 text-violet-200 shrink-0" />
+              <div className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2">
+                <Search className="h-3.5 w-3.5 text-violet-200 shrink-0" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search order, party, product…"
-                  className="w-full bg-transparent text-sm text-white outline-none placeholder:text-violet-300"
+                  className="w-full bg-transparent text-xs sm:text-sm text-white outline-none placeholder:text-violet-300"
                 />
               </div>
             </div>
@@ -306,17 +296,17 @@ const SalesOrder = () => {
         </section>
 
         {/* Orders Grid */}
-        <section className="rounded-[1.25rem] sm:rounded-[2rem] border border-white/80 bg-white/90 p-5 shadow-[0_20px_40px_-30px_rgba(15,23,42,0.5)] backdrop-blur sm:p-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-600">
+        <section className="rounded-2xl border border-white/80 bg-white/90 p-3 sm:p-4 shadow-[0_20px_40px_-30px_rgba(15,23,42,0.5)] backdrop-blur">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-baseline gap-2.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-600">
                 Records
               </p>
-              <h2 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-base sm:text-lg font-bold tracking-tight text-slate-900">
                 Sales Order List
               </h2>
             </div>
-            <span className="rounded-2xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600">
+            <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-600">
               {filtered.length} orders
             </span>
           </div>

@@ -241,11 +241,11 @@ const Dashboard = () => {
   }
 
   return (
-    <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="min-h-screen bg-[#f4f7f9] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-8">
+    <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="min-h-screen bg-[#f4f7f9] px-2 py-3 sm:px-4">
+      <div className="w-full space-y-4">
         
         {/* Dynamic Hero Section */}
-        <motion.section variants={scaleIn} className="relative overflow-hidden rounded-[3rem] bg-[linear-gradient(135deg,#020617,#0f172a_40%,#0369a1_100%)] p-8 text-white shadow-2xl shadow-sky-900/10 sm:p-12">
+        <motion.section variants={scaleIn} className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#020617,#0f172a_40%,#0369a1_100%)] p-4 text-white shadow-xl shadow-sky-900/10 sm:p-5">
           {/* Animated Background Elements */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <motion.div animate={{ rotate: 360 }} transition={{ duration: 150, repeat: Infinity, ease: "linear" }} className="absolute -right-[20%] -top-[50%] h-[1000px] w-[1000px] rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.1)_0%,transparent_60%)]" />
@@ -253,50 +253,50 @@ const Dashboard = () => {
             <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]" />
           </div>
 
-          <div className="relative z-10 grid gap-10 xl:grid-cols-[1fr_350px]">
-            <div className="flex flex-col justify-center space-y-10">
-              <div className="space-y-4">
-                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }} className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-400/10 px-5 py-2 text-xs font-bold uppercase tracking-widest text-sky-200 backdrop-blur-sm">
-                  <Activity className="h-4 w-4" /> Live System Command
+          <div className="relative z-10 grid gap-4 xl:grid-cols-[1fr_270px] xl:items-center">
+            <div className="flex flex-col justify-center space-y-4">
+              <div className="space-y-1.5">
+                <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }} className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-sky-200 backdrop-blur-sm">
+                  <Activity className="h-3 w-3" /> Live System Command
                 </motion.div>
-                <h1 className="text-5xl font-black tracking-tight sm:text-7xl text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-100 to-sky-300">
+                <h1 className="text-2xl font-black tracking-tight sm:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-white via-sky-100 to-sky-300">
                   Global Dashboard
                 </h1>
-                <p className="max-w-xl text-lg text-sky-100/70 leading-relaxed font-light">
+                <p className="max-w-2xl text-xs sm:text-sm text-sky-100/80 leading-relaxed font-light">
                   Seamlessly orchestrate your vendor directory, generate stunning quotations, and manage dynamic purchase orders all from one powerful command center.
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-4">
+              <div className="flex flex-wrap gap-2.5">
                 {quickActions.map((item, idx) => (
-                  <motion.button custom={idx} variants={fadeInUp} whileHover={{ scale: 1.03, y: -3 }} whileTap={{ scale: 0.98 }} key={item.label} onClick={item.action} className={`group relative flex items-center gap-4 rounded-2xl p-4 transition-all duration-300 ${item.style}`}>
-                    <div className="rounded-xl bg-black/10 p-2.5 backdrop-blur-md">
-                      <item.icon className="h-6 w-6" />
+                  <motion.button custom={idx} variants={fadeInUp} whileHover={{ scale: 1.02, y: -2 }} whileTap={{ scale: 0.98 }} key={item.label} onClick={item.action} className={`group relative flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 transition-all duration-300 ${item.style}`}>
+                    <div className="rounded-lg bg-black/10 p-2 backdrop-blur-md">
+                      <item.icon className="h-4 w-4" />
                     </div>
                     <div className="text-left pr-4">
-                      <p className="text-[15px] font-bold tracking-wide">{item.label}</p>
-                      <p className="mt-1 text-xs font-medium opacity-70">{item.description}</p>
+                      <p className="text-xs sm:text-sm font-bold tracking-wide">{item.label}</p>
+                      <p className="text-[11px] font-medium opacity-75">{item.description}</p>
                     </div>
-                    <ArrowRight className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 opacity-0 transition-all duration-300 group-hover:translate-x-1 group-hover:opacity-100" />
+                    <ArrowRight className="absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-0 transition-all duration-300 group-hover:translate-x-1 group-hover:opacity-100" />
                   </motion.button>
                 ))}
               </div>
             </div>
 
-            <motion.div variants={fadeInUp} className="group relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/5 p-8 backdrop-blur-2xl transition hover:bg-white/10">
-              <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-sky-500/20 blur-3xl transition duration-500 group-hover:bg-sky-400/30" />
-              <div className="relative z-10 flex flex-col h-full justify-between">
+            <motion.div variants={fadeInUp} className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-2xl transition hover:bg-white/10">
+              <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-sky-500/20 blur-3xl transition duration-500 group-hover:bg-sky-400/30" />
+              <div className="relative z-10 flex flex-col h-full justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.25em] text-sky-300">Network Pulse</p>
-                  <p className="mt-6 text-7xl font-black tabular-nums text-white drop-shadow-sm">{insights.totalVendors}</p>
-                  <p className="mt-2 text-sm font-medium text-sky-100/70">total synced records</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-sky-300">Network Pulse</p>
+                  <p className="mt-1.5 text-4xl font-black tabular-nums text-white drop-shadow-sm">{insights.totalVendors}</p>
+                  <p className="text-xs font-medium text-sky-100/75">total synced records</p>
                 </div>
-                <div className="mt-10 rounded-2xl bg-black/20 p-5 backdrop-blur-md">
-                  <div className="flex items-center gap-2 mb-2 text-sky-200">
-                    <Activity className="h-4 w-4" />
-                    <p className="text-xs font-bold uppercase tracking-wider">Last Sync</p>
+                <div className="rounded-xl bg-black/25 p-3 backdrop-blur-md">
+                  <div className="flex items-center gap-1.5 mb-0.5 text-sky-200">
+                    <Activity className="h-3.5 w-3.5" />
+                    <p className="text-[10px] font-bold uppercase tracking-wider">Last Sync</p>
                   </div>
-                  <p className="text-sm font-medium text-white">{formatDateTime(lastUpdated)}</p>
+                  <p className="text-xs font-medium text-white">{formatDateTime(lastUpdated)}</p>
                 </div>
               </div>
             </motion.div>
@@ -304,24 +304,21 @@ const Dashboard = () => {
         </motion.section>
 
         {/* Ultra-Premium Stats Grid */}
-        <motion.section variants={staggerContainer} className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <motion.section variants={staggerContainer} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {headlineCards.map((card) => (
-            <motion.article key={card.label} variants={fadeInUp} whileHover={{ y: -8, scale: 1.02 }} className="group relative overflow-hidden rounded-[2.5rem] bg-white p-[1px] shadow-sm transition-all duration-500 hover:shadow-2xl">
+            <motion.article key={card.label} variants={fadeInUp} whileHover={{ y: -3, scale: 1.01 }} className="group relative overflow-hidden rounded-2xl bg-white p-[1px] shadow-sm transition-all duration-300 hover:shadow-lg">
               <div className={`absolute inset-0 bg-gradient-to-br ${card.from} ${card.to} opacity-10 transition-opacity duration-500 group-hover:opacity-20`} />
-              <div className="relative h-full overflow-hidden rounded-[2.4rem] bg-white p-7 backdrop-blur-3xl">
-                <div className={`absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br ${card.from} ${card.to} opacity-20 blur-2xl transition-all duration-500 group-hover:scale-150 group-hover:opacity-40`} />
-                <div className="relative z-10 flex h-full flex-col justify-between">
-                  {/* Card Icon & Label */}
-                  <div className="flex flex-col gap-2">
-                    <div className={`self-start rounded-[1.25rem] bg-gradient-to-br ${card.from} ${card.to} p-4 text-white shadow-lg ${card.shadow}`}>
-                      <card.icon className="h-6 w-6" />
-                    </div>
+              <div className="relative h-full overflow-hidden rounded-[15px] bg-white p-3.5 sm:p-4 backdrop-blur-3xl">
+                <div className={`absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${card.from} ${card.to} opacity-20 blur-2xl transition-all duration-500 group-hover:scale-150 group-hover:opacity-40`} />
+                <div className="relative z-10 flex items-center gap-3.5">
+                  <div className={`shrink-0 rounded-xl bg-gradient-to-br ${card.from} ${card.to} p-2.5 text-white shadow-md ${card.shadow}`}>
+                    <card.icon className="h-5 w-5" />
                   </div>
-                  <div className="mt-8">
-                    <p className="text-5xl font-black tracking-tight text-slate-800 tabular-nums">
+                  <div className="min-w-0">
+                    <p className="text-2xl sm:text-3xl font-black tracking-tight text-slate-800 tabular-nums">
                       {card.value}
                     </p>
-                    <p className="mt-3 text-[15px] font-bold text-slate-400 uppercase tracking-widest">
+                    <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">
                       {card.label}
                     </p>
                   </div>
@@ -332,54 +329,53 @@ const Dashboard = () => {
         </motion.section>
 
         {/* Beautiful Charts Layout */}
-        <motion.section variants={staggerContainer} className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <motion.section variants={staggerContainer} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           
           {/* Geograhic Area Covered Chart */}
-          <motion.article variants={fadeInUp} className="group flex flex-col rounded-[2.5rem] border border-white/60 bg-white p-8 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.1)] transition-transform hover:-translate-y-1">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-6">
+          <motion.article variants={fadeInUp} className="group flex flex-col rounded-2xl border border-white/60 bg-white p-4 sm:p-5 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.1)] transition-transform hover:-translate-y-0.5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.25em] text-sky-500">
+                <p className="text-[10px] font-black uppercase tracking-[0.22em] text-sky-500">
                   Area Covered
                 </p>
-                <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-900">
+                <h2 className="mt-0.5 text-lg sm:text-xl font-black tracking-tight text-slate-900">
                   Geographic Footprint
                 </h2>
               </div>
-              <div className="rounded-full bg-sky-50 p-4 transition-transform group-hover:scale-110 group-hover:bg-sky-100">
-                <Map className="h-6 w-6 text-sky-600" />
+              <div className="rounded-full bg-sky-50 p-2.5 transition-transform group-hover:scale-110 group-hover:bg-sky-100">
+                <Map className="h-5 w-5 text-sky-600" />
               </div>
             </div>
-            <div className="mt-8 flex-1 h-72">
+            <div className="mt-4 flex-1 h-56">
               <Line data={chartData} options={chartOptions} />
             </div>
           </motion.article>
 
           {/* Top Products Grid */}
-          <motion.article variants={fadeInUp} className="flex flex-col rounded-[2.5rem] border border-white/60 bg-white p-8 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.1)] transition-transform hover:-translate-y-1">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-6">
+          <motion.article variants={fadeInUp} className="flex flex-col rounded-2xl border border-white/60 bg-white p-4 sm:p-5 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.1)] transition-transform hover:-translate-y-0.5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.25em] text-violet-500">
+                <p className="text-[10px] font-black uppercase tracking-[0.22em] text-violet-500">
                   Product Matrix
                 </p>
-                <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-900">
+                <h2 className="mt-0.5 text-lg sm:text-xl font-black tracking-tight text-slate-900">
                   Trending Categories
                 </h2>
               </div>
-              <div className="rounded-full bg-violet-50 p-4 transition-transform hover:scale-110 hover:bg-violet-100">
-                <Layers3 className="h-6 w-6 text-violet-600" />
+              <div className="rounded-full bg-violet-50 p-2.5 transition-transform group-hover:scale-110 hover:bg-violet-100">
+                <Layers3 className="h-5 w-5 text-violet-600" />
               </div>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 auto-rows-max overflow-y-auto pr-2" style={{ maxHeight: '288px' }}>
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 auto-rows-max overflow-y-auto pr-1" style={{ maxHeight: '224px' }}>
               {insights.topProducts.map((product, index) => (
-                <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: index * 0.05 }} key={product.name} className="group relative overflow-hidden rounded-[1.5rem] bg-gradient-to-b from-violet-50/50 to-white border border-violet-100/60 p-5 transition-all hover:border-violet-300 hover:shadow-lg hover:shadow-violet-200/40 hover:-translate-y-1">
-                  <div className="absolute right-0 top-0 h-16 w-16 -translate-y-8 translate-x-8 rounded-full bg-violet-200 opacity-20 blur-xl transition-all group-hover:scale-150 group-hover:bg-violet-300" />
-                  <p className="relative z-10 text-[17px] font-black tracking-tight text-violet-950 line-clamp-1">
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: index * 0.03 }} key={product.name} className="group relative overflow-hidden rounded-xl bg-gradient-to-b from-violet-50/50 to-white border border-violet-100/80 p-3 transition-all hover:border-violet-300 hover:shadow-md hover:shadow-violet-200/40 hover:-translate-y-0.5">
+                  <p className="relative z-10 text-xs sm:text-sm font-black tracking-tight text-violet-950 line-clamp-1">
                     {product.name}
                   </p>
-                  <p className="relative z-10 mt-2 flex items-center gap-2 text-sm font-bold text-violet-600/70">
-                    <span className="h-2 w-2 rounded-full bg-violet-500 shadow-[0_0_8px_rgba(139,92,246,0.8)]" />
-                    {product.count} vendor matches
+                  <p className="relative z-10 mt-1 flex items-center gap-1.5 text-[11px] font-bold text-violet-600/80">
+                    <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+                    {product.count} matches
                   </p>
                 </motion.div>
               ))}
