@@ -126,11 +126,30 @@ const formatDate = (value) => {
   }).format(date);
 };
 
+const getMonthKey = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+};
+
+const formatMonthLabel = (monthKey) => {
+  const [year, month] = monthKey.split("-").map(Number);
+  if (!year || !month) return monthKey;
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    year: "numeric",
+  }).format(new Date(year, month - 1, 1));
+};
+
 const PurchaseOrder = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
+  const [monthFilter, setMonthFilter] = useState("all");
   const [debugInfo, setDebugInfo] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
 
@@ -192,15 +211,29 @@ const PurchaseOrder = () => {
     fetchOrders();
   }, []);
 
+  const monthOptions = useMemo(() => {
+    const keys = new Set();
+    orders.forEach((po) => {
+      const key = getMonthKey(po.date);
+      if (key) keys.add(key);
+    });
+    return Array.from(keys).sort((a, b) => b.localeCompare(a));
+  }, [orders]);
+
+  const monthFiltered = useMemo(() => {
+    if (monthFilter === "all") return orders;
+    return orders.filter((po) => getMonthKey(po.date) === monthFilter);
+  }, [monthFilter, orders]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return orders;
-    return orders.filter((po) =>
+    if (!q) return monthFiltered;
+    return monthFiltered.filter((po) =>
       [po.orderNo, po.partyName, po.productName, po.date]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q))
     );
-  }, [search, orders]);
+  }, [search, monthFiltered]);
 
   if (loading) {
     return (
@@ -255,7 +288,7 @@ const PurchaseOrder = () => {
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="rounded-xl border border-white/10 bg-white/10 px-3 py-2">
                   <p className="text-[10px] uppercase tracking-[0.15em] text-violet-200">Total POs</p>
-                  <p className="mt-0.5 text-lg sm:text-xl font-bold">{orders.length}</p>
+                  <p className="mt-0.5 text-lg sm:text-xl font-bold">{monthFiltered.length}</p>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/10 px-3 py-2">
                   <p className="text-[10px] uppercase tracking-[0.15em] text-violet-200">Filtered</p>
@@ -264,7 +297,7 @@ const PurchaseOrder = () => {
                 <div className="rounded-xl border border-white/10 bg-white/10 px-3 py-2">
                   <p className="text-[10px] uppercase tracking-[0.15em] text-violet-200">With PDF</p>
                   <p className="mt-0.5 text-lg sm:text-xl font-bold">
-                    {orders.filter((o) => o.pdfUrl).length}
+                    {monthFiltered.filter((o) => o.pdfUrl).length}
                   </p>
                 </div>
               </div>
@@ -301,7 +334,7 @@ const PurchaseOrder = () => {
 
         {/* Orders Grid */}
         <section className="rounded-2xl border border-white/80 bg-white/90 p-3 sm:p-4 shadow-[0_20px_40px_-30px_rgba(15,23,42,0.5)] backdrop-blur">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-baseline gap-2.5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-600">
                 Records
@@ -310,9 +343,24 @@ const PurchaseOrder = () => {
                 Purchase Order List
               </h2>
             </div>
-            <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-600">
-              {filtered.length} orders
-            </span>
+            <div className="flex items-center gap-2">
+              <select
+                value={monthFilter}
+                onChange={(e) => setMonthFilter(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 outline-none transition focus:border-violet-400 focus:bg-white cursor-pointer"
+                aria-label="Filter by month"
+              >
+                <option value="all">All Months</option>
+                {monthOptions.map((key) => (
+                  <option key={key} value={key}>
+                    {formatMonthLabel(key)}
+                  </option>
+                ))}
+              </select>
+              <span className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-600">
+                {filtered.length} orders
+              </span>
+            </div>
           </div>
 
           {filtered.length === 0 ? (

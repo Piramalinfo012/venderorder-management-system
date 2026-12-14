@@ -108,12 +108,31 @@ const formatDate = (value) => {
   }).format(date);
 };
 
+const getMonthKey = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+};
+
+const formatMonthLabel = (monthKey) => {
+  const [year, month] = monthKey.split("-").map(Number);
+  if (!year || !month) return monthKey;
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    year: "numeric",
+  }).format(new Date(year, month - 1, 1));
+};
+
 const RateEnquiry = () => {
   const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sheetError, setSheetError] = useState(null);
   const [search, setSearch] = useState("");
   const [orderFilter, setOrderFilter] = useState("all");
+  const [monthFilter, setMonthFilter] = useState("all");
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
 
   const fetchEnquiries = async (forceRefresh = false) => {
@@ -177,16 +196,30 @@ const RateEnquiry = () => {
     fetchEnquiries(false);
   }, []);
 
+  const monthFiltered = useMemo(() => {
+    if (monthFilter === "all") return enquiries;
+    return enquiries.filter((item) => getMonthKey(item.timestamp) === monthFilter);
+  }, [monthFilter, enquiries]);
+
   const receivedCount = useMemo(
-    () => enquiries.filter((item) => isOrderReceived(item.orderStatus)).length,
-    [enquiries]
+    () => monthFiltered.filter((item) => isOrderReceived(item.orderStatus)).length,
+    [monthFiltered]
   );
 
-  const notReceivedCount = enquiries.length - receivedCount;
+  const notReceivedCount = monthFiltered.length - receivedCount;
+
+  const monthOptions = useMemo(() => {
+    const keys = new Set();
+    enquiries.forEach((item) => {
+      const key = getMonthKey(item.timestamp);
+      if (key) keys.add(key);
+    });
+    return Array.from(keys).sort((a, b) => b.localeCompare(a));
+  }, [enquiries]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return enquiries.filter((item) => {
+    return monthFiltered.filter((item) => {
       if (orderFilter === "received" && !isOrderReceived(item.orderStatus)) {
         return false;
       }
@@ -207,7 +240,7 @@ const RateEnquiry = () => {
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
-  }, [search, orderFilter, enquiries]);
+  }, [search, orderFilter, monthFiltered]);
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_#bfdbfe,_#eff6ff_25%,_#f8fafc_55%,_#e0f2fe_100%)] px-2 py-3 sm:px-4">
@@ -235,7 +268,7 @@ const RateEnquiry = () => {
                     Total Enquiries
                   </p>
                   <p className="mt-0.5 text-lg sm:text-xl font-bold">
-                    {enquiries.length}
+                    {monthFiltered.length}
                   </p>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/10 px-3 py-2">
@@ -252,7 +285,7 @@ const RateEnquiry = () => {
                   </p>
                   <p className="mt-0.5 text-lg sm:text-xl font-bold">
                     {
-                      enquiries.filter(
+                      monthFiltered.filter(
                         (e) => e.contactNo && String(e.contactNo).trim() !== "NA"
                       ).length
                     }
@@ -304,6 +337,20 @@ const RateEnquiry = () => {
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={monthFilter}
+                onChange={(e) => setMonthFilter(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white cursor-pointer"
+                aria-label="Filter by month"
+              >
+                <option value="all">All Months</option>
+                {monthOptions.map((key) => (
+                  <option key={key} value={key}>
+                    {formatMonthLabel(key)}
+                  </option>
+                ))}
+              </select>
+
               <div className="flex items-center gap-1 rounded-2xl bg-slate-100 p-1">
                 <button
                   onClick={() => setOrderFilter("all")}
@@ -313,7 +360,7 @@ const RateEnquiry = () => {
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  All ({enquiries.length})
+                  All ({monthFiltered.length})
                 </button>
                 <button
                   onClick={() => setOrderFilter("received")}
