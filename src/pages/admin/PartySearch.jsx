@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BadgeIndianRupee,
   Building2,
@@ -35,6 +35,48 @@ const formatPurchaseDate = (value) => {
   }).format(date);
 };
 
+const editDistance = (a, b) => {
+  const m = a.length;
+  const n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + cost
+      );
+    }
+  }
+  return dp[m][n];
+};
+
+const isSimilarMatch = (text, query) => {
+  const q = String(query ?? "").trim().toLowerCase();
+  if (!q) return true;
+  const t = String(text ?? "").trim().toLowerCase();
+  if (!t) return false;
+  if (t.includes(q)) return true;
+
+  const qTokens = q.split(/[\s,/.-]+/).filter(Boolean);
+  const tTokens = t.split(/[\s,/.-]+/).filter(Boolean);
+  if (qTokens.length === 0) return true;
+
+  return qTokens.every((qt) =>
+    tTokens.some((tt) => {
+      if (tt.includes(qt) || (qt.length >= 3 && qt.includes(tt))) return true;
+      if (qt.length >= 4 && tt.length >= 4) {
+        const maxDist = qt.length >= 7 ? 2 : 1;
+        return editDistance(qt, tt) <= maxDist;
+      }
+      return false;
+    })
+  );
+};
+
 // Animation Variants
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
@@ -59,7 +101,9 @@ const VendorSearch = () => {
   const [error, setError] = useState(null);
   const [partyFilter, setPartyFilter] = useState("");
   const [productFilter, setProductFilter] = useState("");
+  const [productDropdownOpen, setProductDropdownOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const commodityDropdownRef = useRef(null);
 
   // New Vendor Form State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -99,6 +143,19 @@ const VendorSearch = () => {
     fetchVendors();
   }, []);
 
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        commodityDropdownRef.current &&
+        !commodityDropdownRef.current.contains(event.target)
+      ) {
+        setProductDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const productOptions = useMemo(() => {
     const unique = new Set();
     vendors.forEach((vendor) => {
@@ -107,9 +164,16 @@ const VendorSearch = () => {
     return Array.from(unique).sort((left, right) => left.localeCompare(right));
   }, [vendors]);
 
+  const filteredProductOptions = useMemo(() => {
+    if (!productFilter.trim()) return productOptions;
+    return productOptions.filter((option) =>
+      isSimilarMatch(option, productFilter)
+    );
+  }, [productFilter, productOptions]);
+
   const filteredVendors = useMemo(() => {
     const normalizedParty = partyFilter.trim().toLowerCase();
-    const normalizedProduct = productFilter.trim().toLowerCase();
+    const normalizedProduct = productFilter.trim();
 
     return vendors.filter((vendor) => {
       const matchesParty =
@@ -121,9 +185,9 @@ const VendorSearch = () => {
       const matchesProduct =
         !normalizedProduct ||
         getProductTags(vendor.productsTheySell).some((tag) =>
-          tag.toLowerCase().includes(normalizedProduct)
+          isSimilarMatch(tag, normalizedProduct)
         ) ||
-        vendor.productsTheySell?.toLowerCase().includes(normalizedProduct);
+        isSimilarMatch(vendor.productsTheySell, normalizedProduct);
 
       return matchesParty && matchesProduct;
     });
@@ -401,30 +465,86 @@ const VendorSearch = () => {
                     </div>
                     
                     <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <select
-                          value={productFilter}
-                          onChange={(e) => setProductFilter(e.target.value)}
-                          className="h-10 sm:h-11 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pl-4 pr-9 text-sm font-semibold text-slate-800 outline-none transition-all focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 cursor-pointer"
-                        >
-                          <option value="">All Commodities</option>
-                          {productOptions.map((product) => (
-                            <option key={product} value={product}>
-                              {product}
-                            </option>
-                          ))}
-                        </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
-                            <ChevronDown className="h-4 w-4 text-slate-400" />
+                      <div ref={commodityDropdownRef} className="relative flex-1">
+                        <div className="relative">
+                          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                            <Package className="h-4 w-4 text-slate-400" />
+                          </div>
+                          <input
+                            type="text"
+                            value={productFilter}
+                            onFocus={() => setProductDropdownOpen(true)}
+                            onChange={(e) => {
+                              setProductFilter(e.target.value);
+                              setProductDropdownOpen(true);
+                            }}
+                            placeholder="All Commodities (search or select)..."
+                            className="h-10 sm:h-11 w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-9 text-sm font-semibold text-slate-800 outline-none transition-all placeholder:text-slate-400 placeholder:font-medium focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setProductDropdownOpen((prev) => !prev)}
+                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-700"
+                            aria-label="Toggle commodities dropdown"
+                          >
+                            <ChevronDown
+                              className={`h-4 w-4 transition-transform ${
+                                productDropdownOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
                         </div>
+
+                        {productDropdownOpen && (
+                          <div className="absolute left-0 right-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProductFilter("");
+                                setProductDropdownOpen(false);
+                              }}
+                              className={`w-full px-3.5 py-2 text-left text-sm font-semibold transition hover:bg-sky-50 ${
+                                !productFilter
+                                  ? "bg-sky-50 text-sky-700"
+                                  : "text-slate-700"
+                              }`}
+                            >
+                              All Commodities
+                            </button>
+                            {filteredProductOptions.length === 0 ? (
+                              <div className="px-3.5 py-2 text-xs font-medium text-slate-500">
+                                No matching commodities — filtering vendors by "{productFilter}"
+                              </div>
+                            ) : (
+                              filteredProductOptions.map((product) => (
+                                <button
+                                  type="button"
+                                  key={product}
+                                  onClick={() => {
+                                    setProductFilter(product);
+                                    setProductDropdownOpen(false);
+                                  }}
+                                  className={`w-full px-3.5 py-2 text-left text-sm transition hover:bg-sky-50 ${
+                                    productFilter.toLowerCase() ===
+                                    product.toLowerCase()
+                                      ? "bg-sky-600 font-semibold text-white hover:bg-sky-600"
+                                      : "text-slate-800"
+                                  }`}
+                                >
+                                  {product}
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       {(partyFilter || productFilter) && (
                         <button
                           onClick={clearFilters}
-                          className="flex h-12 sm:h-14 w-12 sm:w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500 transition-colors hover:bg-rose-100"
+                          className="flex h-10 sm:h-11 w-10 sm:w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-500 transition-colors hover:bg-rose-100 shrink-0"
                         >
-                          <X className="h-5 w-5" />
+                          <X className="h-4 w-4" />
                         </button>
                       )}
                     </div>
