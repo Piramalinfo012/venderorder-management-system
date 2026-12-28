@@ -448,7 +448,7 @@ const VendorSearch = () => {
                   initial={{ opacity: 0, height: 0, y: -20 }}
                   animate={{ opacity: 1, height: "auto", y: 0 }}
                   exit={{ opacity: 0, height: 0, y: -20 }}
-                  className="rounded-2xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-200/50 backdrop-blur-xl"
+                  className="relative z-30 rounded-2xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-200/50 backdrop-blur-xl"
                 >
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="relative">
@@ -496,7 +496,7 @@ const VendorSearch = () => {
                         </div>
 
                         {productDropdownOpen && (
-                          <div className="absolute left-0 right-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+                          <div className="absolute left-0 right-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
                             <button
                               type="button"
                               onClick={() => {
