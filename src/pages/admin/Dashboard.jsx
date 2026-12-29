@@ -183,6 +183,20 @@ const Dashboard = () => {
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    onClick: (_event, elements) => {
+      if (elements && elements.length > 0) {
+        const idx = elements[0].index;
+        const stateName = insights.topStates[idx]?.name;
+        if (stateName) {
+          navigate(`/party-search?state=${encodeURIComponent(stateName)}`);
+        }
+      }
+    },
+    onHover: (event, chartElement) => {
+      if (event?.native?.target) {
+        event.native.target.style.cursor = chartElement.length ? 'pointer' : 'default';
+      }
+    },
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -283,7 +297,7 @@ const Dashboard = () => {
               </div>
             </div>
 
-            <motion.div variants={fadeInUp} className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-2xl transition hover:bg-white/10">
+            <motion.div variants={fadeInUp} onClick={() => navigate("/party-search")} className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-2xl transition hover:bg-white/10">
               <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-sky-500/20 blur-3xl transition duration-500 group-hover:bg-sky-400/30" />
               <div className="relative z-10 flex flex-col h-full justify-between gap-3">
                 <div>
@@ -306,7 +320,7 @@ const Dashboard = () => {
         {/* Ultra-Premium Stats Grid */}
         <motion.section variants={staggerContainer} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {headlineCards.map((card) => (
-            <motion.article key={card.label} variants={fadeInUp} whileHover={{ y: -3, scale: 1.01 }} className="group relative overflow-hidden rounded-2xl bg-white p-[1px] shadow-sm transition-all duration-300 hover:shadow-lg">
+            <motion.article key={card.label} variants={fadeInUp} whileHover={{ y: -3, scale: 1.01 }} onClick={() => navigate("/party-search")} className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white p-[1px] shadow-sm transition-all duration-300 hover:shadow-lg">
               <div className={`absolute inset-0 bg-gradient-to-br ${card.from} ${card.to} opacity-10 transition-opacity duration-500 group-hover:opacity-20`} />
               <div className="relative h-full overflow-hidden rounded-[15px] bg-white p-3.5 sm:p-4 backdrop-blur-3xl">
                 <div className={`absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br ${card.from} ${card.to} opacity-20 blur-2xl transition-all duration-500 group-hover:scale-150 group-hover:opacity-40`} />
@@ -369,7 +383,7 @@ const Dashboard = () => {
 
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 auto-rows-max overflow-y-auto pr-1" style={{ maxHeight: '224px' }}>
               {insights.topProducts.map((product, index) => (
-                <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: index * 0.03 }} key={product.name} className="group relative overflow-hidden rounded-xl bg-gradient-to-b from-violet-50/50 to-white border border-violet-100/80 p-3 transition-all hover:border-violet-300 hover:shadow-md hover:shadow-violet-200/40 hover:-translate-y-0.5">
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: index * 0.03 }} key={product.name} onClick={() => navigate(`/party-search?product=${encodeURIComponent(product.name)}`)} className="group relative cursor-pointer overflow-hidden rounded-xl bg-gradient-to-b from-violet-50/50 to-white border border-violet-100/80 p-3 transition-all hover:border-violet-400 hover:shadow-md hover:shadow-violet-200/40 hover:-translate-y-0.5">
                   <p className="relative z-10 text-xs sm:text-sm font-black tracking-tight text-violet-950 line-clamp-1">
                     {product.name}
                   </p>

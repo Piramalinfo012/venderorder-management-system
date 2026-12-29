@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   BadgeIndianRupee,
   Building2,
@@ -16,7 +17,10 @@ import {
   CheckCircle2,
   AlertCircle,
   Pencil,
-  Trash2
+  Trash2,
+  Sparkles,
+  ExternalLink,
+  Globe
 } from "lucide-react";
 import { fetchVendorsCached, getProductTags } from "../../utils/vendorData";
 import { motion, AnimatePresence } from "framer-motion";
@@ -96,14 +100,43 @@ const slideInRight = {
 
 
 const VendorSearch = () => {
+  const [searchParams] = useSearchParams();
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [partyFilter, setPartyFilter] = useState("");
-  const [productFilter, setProductFilter] = useState("");
+  const [stateFilter, setStateFilter] = useState(() => searchParams.get("state") || "");
+  const [productFilter, setProductFilter] = useState(() => searchParams.get("product") || "");
+  const [areaFilter, setAreaFilter] = useState("");
   const [productDropdownOpen, setProductDropdownOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const commodityDropdownRef = useRef(null);
+
+  // AI External New Vendor Finder State
+  const [aiProvider, setAiProvider] = useState(
+    () => localStorage.getItem("vendor-admin:ai-provider") || "gemini"
+  );
+  const [geminiKey, setGeminiKey] = useState(
+    () =>
+      import.meta.env.VITE_GEMINI_API_KEY ||
+      localStorage.getItem("vendor-admin:gemini-key") ||
+      ""
+  );
+  const [openaiKey, setOpenaiKey] = useState(
+    () =>
+      import.meta.env.VITE_OPENAI_API_KEY ||
+      localStorage.getItem("vendor-admin:openai-key") ||
+      ""
+  );
+  const [showKeyInput, setShowKeyInput] = useState(false);
+  const [aiNewVendors, setAiNewVendors] = useState([]);
+  const [aiSearching, setAiSearching] = useState(false);
+  const [aiSearchError, setAiSearchError] = useState("");
+  const [masterProducts, setMasterProducts] = useState([]);
+  const [formProductSearch, setFormProductSearch] = useState("");
+  const [formProductOpen, setFormProductOpen] = useState(false);
+  const [addingProduct, setAddingProduct] = useState(false);
+  const formProductRef = useRef(null);
 
   // New Vendor Form State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -144,6 +177,37 @@ const VendorSearch = () => {
   }, []);
 
   useEffect(() => {
+    const fetchProductMaster = async () => {
+      try {
+        const res = await fetch(
+          `${SCRIPT_URL}?sheet=${encodeURIComponent("Product Master")}&t=${Date.now()}`
+        );
+        if (!res.ok) return;
+        const result = await res.json();
+        const rows = result.data ?? result.rows ?? result.values ?? [];
+        if (!Array.isArray(rows)) return;
+        const items = Array.from(
+          new Set(
+            rows
+              .slice(1)
+              .map((row) => String((Array.isArray(row) ? row[0] : row) ?? "").trim())
+              .filter(Boolean)
+          )
+        );
+        setMasterProducts(items);
+      } catch (err) {
+        console.error("Product Master fetch error:", err);
+      }
+    };
+    fetchProductMaster();
+  }, []);
+
+  useEffect(() => {
+    setAiNewVendors([]);
+    setAiSearchError("");
+  }, [stateFilter, productFilter]);
+
+  useEffect(() => {
     const handleClickOutside = (event) => {
       if (
         commodityDropdownRef.current &&
@@ -151,17 +215,31 @@ const VendorSearch = () => {
       ) {
         setProductDropdownOpen(false);
       }
+      if (
+        formProductRef.current &&
+        !formProductRef.current.contains(event.target)
+      ) {
+        setFormProductOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const productOptions = useMemo(() => {
-    const unique = new Set();
+    const uniqueMap = new Map();
     vendors.forEach((vendor) => {
-      getProductTags(vendor.productsTheySell).forEach((tag) => unique.add(tag));
+      getProductTags(vendor.productsTheySell).forEach((tag) => {
+        const clean = String(tag || "").trim();
+        const key = clean.toLowerCase();
+        if (clean && !uniqueMap.has(key)) {
+          uniqueMap.set(key, clean);
+        }
+      });
     });
-    return Array.from(unique).sort((left, right) => left.localeCompare(right));
+    return Array.from(uniqueMap.values()).sort((left, right) =>
+      left.localeCompare(right, undefined, { sensitivity: "base" })
+    );
   }, [vendors]);
 
   const filteredProductOptions = useMemo(() => {
@@ -170,6 +248,87 @@ const VendorSearch = () => {
       isSimilarMatch(option, productFilter)
     );
   }, [productFilter, productOptions]);
+
+  const formProductOptions = useMemo(() => {
+    const base = masterProducts.length > 0 ? masterProducts : productOptions;
+    if (!formProductSearch.trim()) return base;
+    return base.filter((opt) => isSimilarMatch(opt, formProductSearch));
+  }, [masterProducts, productOptions, formProductSearch]);
+
+  const selectedFormProducts = useMemo(() => {
+    return String(formData["Products They Sell"] || "")
+      .split(/[\/,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }, [formData["Products They Sell"]]);
+
+  const toggleFormProduct = (product) => {
+    const exists = selectedFormProducts.some(
+      (p) => p.toLowerCase() === product.toLowerCase()
+    );
+    const next = exists
+      ? selectedFormProducts.filter(
+          (p) => p.toLowerCase() !== product.toLowerCase()
+        )
+      : [...selectedFormProducts, product];
+    setFormData((prev) => ({
+      ...prev,
+      "Products They Sell": next.join("/"),
+    }));
+  };
+
+  const handleAddMasterProduct = async (rawName) => {
+    const clean = String(rawName || "").trim();
+    if (!clean || addingProduct) return;
+
+    const existing = masterProducts.find(
+      (p) => p.toLowerCase() === clean.toLowerCase()
+    );
+
+    if (existing) {
+      if (
+        !selectedFormProducts.some(
+          (p) => p.toLowerCase() === existing.toLowerCase()
+        )
+      ) {
+        toggleFormProduct(existing);
+      }
+      setFormProductSearch("");
+      return;
+    }
+
+    try {
+      setAddingProduct(true);
+      const formPayload = new FormData();
+      formPayload.append("action", "insert");
+      formPayload.append("sheetName", "Product Master");
+      formPayload.append("rowData", JSON.stringify([clean]));
+
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: formPayload,
+        mode: "no-cors",
+      });
+
+      setMasterProducts((prev) =>
+        prev.some((p) => p.toLowerCase() === clean.toLowerCase())
+          ? prev
+          : [...prev, clean]
+      );
+      if (
+        !selectedFormProducts.some(
+          (p) => p.toLowerCase() === clean.toLowerCase()
+        )
+      ) {
+        toggleFormProduct(clean);
+      }
+      setFormProductSearch("");
+    } catch (err) {
+      console.error("Failed to add product to Product Master:", err);
+    } finally {
+      setAddingProduct(false);
+    }
+  };
 
   const filteredVendors = useMemo(() => {
     const normalizedParty = partyFilter.trim().toLowerCase();
@@ -182,6 +341,11 @@ const VendorSearch = () => {
         vendor.contactPerson?.toLowerCase().includes(normalizedParty) ||
         vendor.stateName?.toLowerCase().includes(normalizedParty);
 
+      const matchesState =
+        !stateFilter ||
+        String(vendor.stateName || "").trim().toLowerCase() ===
+          stateFilter.trim().toLowerCase();
+
       const matchesProduct =
         !normalizedProduct ||
         getProductTags(vendor.productsTheySell).some((tag) =>
@@ -189,9 +353,73 @@ const VendorSearch = () => {
         ) ||
         isSimilarMatch(vendor.productsTheySell, normalizedProduct);
 
-      return matchesParty && matchesProduct;
+      return matchesParty && matchesState && matchesProduct;
     });
-  }, [partyFilter, productFilter, vendors]);
+  }, [partyFilter, stateFilter, productFilter, vendors]);
+
+  const areaOptions = useMemo(() => {
+    const uniqueMap = new Map();
+    vendors.forEach((v) => {
+      const clean = String(v.stateName || "").trim();
+      const key = clean.toLowerCase();
+      if (clean && !uniqueMap.has(key)) {
+        uniqueMap.set(key, clean);
+      }
+    });
+    return Array.from(uniqueMap.values()).sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" })
+    );
+  }, [vendors]);
+
+  const aiSuggestions = useMemo(() => {
+    const prod = productFilter.trim();
+    if (!prod) return { inArea: [], otherAreas: [], areas: [] };
+
+    const productMatches = vendors.filter(
+      (vendor) =>
+        getProductTags(vendor.productsTheySell).some((tag) =>
+          isSimilarMatch(tag, prod)
+        ) || isSimilarMatch(vendor.productsTheySell, prod)
+    );
+
+    const sortByContact = (list) =>
+      [...list].sort((a, b) => {
+        const aHasPhone = Boolean(a.whatsappNumber && String(a.whatsappNumber).trim());
+        const bHasPhone = Boolean(b.whatsappNumber && String(b.whatsappNumber).trim());
+        if (aHasPhone !== bHasPhone) return aHasPhone ? -1 : 1;
+        return String(a.partyName || "").localeCompare(String(b.partyName || ""));
+      });
+
+    const area = areaFilter.trim() || partyFilter.trim();
+    const areas = Array.from(
+      new Set(productMatches.map((v) => v.stateName).filter(Boolean))
+    );
+
+    if (!area) {
+      return {
+        inArea: sortByContact(productMatches),
+        otherAreas: [],
+        areas,
+      };
+    }
+
+    const inArea = [];
+    const otherAreas = [];
+    productMatches.forEach((v) => {
+      const areaText = `${v.stateName || ""} ${v.billingAddress || ""}`;
+      if (isSimilarMatch(areaText, area)) {
+        inArea.push(v);
+      } else {
+        otherAreas.push(v);
+      }
+    });
+
+    return {
+      inArea: sortByContact(inArea),
+      otherAreas: sortByContact(otherAreas),
+      areas,
+    };
+  }, [productFilter, areaFilter, partyFilter, vendors]);
 
   const metrics = useMemo(
     () => ({
@@ -205,7 +433,169 @@ const VendorSearch = () => {
 
   const clearFilters = () => {
     setPartyFilter("");
+    setStateFilter("");
     setProductFilter("");
+    setAreaFilter("");
+    setAiNewVendors([]);
+    setAiSearchError("");
+  };
+
+  const handleFindNewVendors = async () => {
+    const product = productFilter.trim();
+    if (!product) {
+      setAiSearchError("Pehle All Products me koi product select ya type karein.");
+      return;
+    }
+
+    const activeKey = (aiProvider === "openai" ? openaiKey : geminiKey).trim();
+    if (!activeKey) {
+      setShowKeyInput(true);
+      setAiSearchError(
+        `Live AI search ke liye ${
+          aiProvider === "openai" ? "OpenAI (ChatGPT)" : "Gemini"
+        } API key daalein.`
+      );
+      return;
+    }
+
+    try {
+      setAiSearching(true);
+      setAiSearchError("");
+      localStorage.setItem("vendor-admin:ai-provider", aiProvider);
+      if (aiProvider === "openai") {
+        localStorage.setItem("vendor-admin:openai-key", activeKey);
+      } else {
+        localStorage.setItem("vendor-admin:gemini-key", activeKey);
+      }
+
+      const targetArea =
+        [areaFilter.trim(), stateFilter.trim()].filter(Boolean).join(", ") ||
+        partyFilter.trim() ||
+        "India";
+      const extraFocus = partyFilter.trim()
+        ? ` matching keyword "${partyFilter.trim()}"`
+        : "";
+      const existingNames = vendors
+        .map((v) => v.partyName)
+        .filter(Boolean)
+        .slice(0, 40)
+        .join(", ");
+
+      const prompt = `Search the web and find 5 real industrial suppliers, dealers, or manufacturers of "${product}"${extraFocus} located specifically in "${targetArea}". Every vendor MUST be located in "${targetArea}" (do NOT return vendors from other states/regions). Do NOT include these existing vendors: ${existingNames}. Return ONLY a valid JSON array (no markdown, no extra text) with objects having keys: "name", "location", "phone", "contactPerson", "source".`;
+
+      let rawText = "";
+
+      if (aiProvider === "openai") {
+        const res = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${activeKey}`,
+          },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            tools: [{ type: "web_search_preview" }],
+            input: prompt,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(
+            data?.error?.message || `OpenAI request failed (${res.status})`
+          );
+        }
+
+        rawText =
+          data?.output_text ||
+          data?.output
+            ?.flatMap((item) => item?.content || [])
+            ?.map((c) => c?.text || "")
+            ?.join("\n") ||
+          "";
+      } else {
+        const geminiEndpoint = activeKey.startsWith("AQ.")
+          ? `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+              activeKey
+            )}`
+          : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+              activeKey
+            )}`;
+
+        const res = await fetch(geminiEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [{ text: prompt }],
+              },
+            ],
+            tools: [{ google_search: {} }],
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(
+            data?.error?.message || `Gemini request failed (${res.status})`
+          );
+        }
+
+        rawText =
+          data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("\n") || "";
+      }
+
+      const jsonMatch = rawText.match(/\[[\s\S]*\]/);
+      if (!jsonMatch) {
+        throw new Error("AI response me structured vendor list nahi mili.");
+      }
+
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (!Array.isArray(parsed)) {
+        throw new Error("Invalid vendor list format.");
+      }
+
+      const existingSet = new Set(
+        vendors.map((v) => String(v.partyName || "").trim().toLowerCase())
+      );
+      const fresh = parsed.filter(
+        (item) =>
+          item?.name &&
+          !existingSet.has(String(item.name).trim().toLowerCase())
+      );
+
+      setAiNewVendors(fresh);
+      if (fresh.length === 0) {
+        setAiSearchError("Naye vendors nahi mile, dusra area ya product try karein.");
+      }
+    } catch (err) {
+      setAiSearchError(err.message || "New vendor search failed.");
+    } finally {
+      setAiSearching(false);
+    }
+  };
+
+  const handleAddSuggestedVendor = (item) => {
+    setEditingVendor(null);
+    setFormData({
+      "Party Name": item.name || "",
+      "State Name": item.location || areaFilter || "",
+      "Billing address": item.location || "",
+      "Gst Number": "",
+      "Contact Person": item.contactPerson || "",
+      "Whatsapp Number Contact Person": item.phone || "",
+      "Products They Sell": productFilter || "",
+      "Last Purchase Date": "",
+      "Payment Term": "",
+      "Credit Litmit": "",
+      "ID": "",
+    });
+    setSubmitStatus(null);
+    setIsAddModalOpen(true);
   };
 
   const handleCreateNew = () => {
@@ -450,7 +840,7 @@ const VendorSearch = () => {
                   exit={{ opacity: 0, height: 0, y: -20 }}
                   className="relative z-30 rounded-2xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-200/50 backdrop-blur-xl"
                 >
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-3">
                     <div className="relative">
                       <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
                         <Search className="h-4 w-4 text-slate-400" />
@@ -462,6 +852,28 @@ const VendorSearch = () => {
                         placeholder="Search party, focus, or region..."
                         className="h-10 sm:h-11 w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-4 text-sm font-semibold text-slate-800 outline-none transition-all placeholder:text-slate-400 placeholder:font-medium focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10"
                       />
+                    </div>
+
+                    <div className="relative">
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+                        <MapPin className="h-4 w-4 text-slate-400" />
+                      </div>
+                      <select
+                        value={stateFilter}
+                        onChange={(e) => setStateFilter(e.target.value)}
+                        className="h-10 sm:h-11 w-full appearance-none rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-9 text-sm font-semibold text-slate-800 outline-none transition-all focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 cursor-pointer"
+                        aria-label="Filter by state"
+                      >
+                        <option value="">All States</option>
+                        {areaOptions.map((state) => (
+                          <option key={state} value={state}>
+                            {state}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                        <ChevronDown className="h-4 w-4 text-slate-400" />
+                      </div>
                     </div>
                     
                     <div className="flex gap-2">
@@ -478,14 +890,14 @@ const VendorSearch = () => {
                               setProductFilter(e.target.value);
                               setProductDropdownOpen(true);
                             }}
-                            placeholder="All Commodities (search or select)..."
+                            placeholder="All Products (search or select)..."
                             className="h-10 sm:h-11 w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-9 text-sm font-semibold text-slate-800 outline-none transition-all placeholder:text-slate-400 placeholder:font-medium focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10"
                           />
                           <button
                             type="button"
                             onClick={() => setProductDropdownOpen((prev) => !prev)}
                             className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-700"
-                            aria-label="Toggle commodities dropdown"
+                            aria-label="Toggle products dropdown"
                           >
                             <ChevronDown
                               className={`h-4 w-4 transition-transform ${
@@ -509,11 +921,11 @@ const VendorSearch = () => {
                                   : "text-slate-700"
                               }`}
                             >
-                              All Commodities
+                              All Products
                             </button>
                             {filteredProductOptions.length === 0 ? (
                               <div className="px-3.5 py-2 text-xs font-medium text-slate-500">
-                                No matching commodities — filtering vendors by "{productFilter}"
+                                No matching products — filtering vendors by "{productFilter}"
                               </div>
                             ) : (
                               filteredProductOptions.map((product) => (
@@ -539,7 +951,7 @@ const VendorSearch = () => {
                         )}
                       </div>
 
-                      {(partyFilter || productFilter) && (
+                      {(partyFilter || stateFilter || productFilter) && (
                         <button
                           onClick={clearFilters}
                           className="flex h-10 sm:h-11 w-10 sm:w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-500 transition-colors hover:bg-rose-100 shrink-0"
@@ -641,8 +1053,219 @@ const VendorSearch = () => {
             </div>
           </motion.div>
 
-          {/* Compact View Side Panel */}
-          <motion.div variants={fadeInUp} className="hidden sm:flex flex-col gap-3 h-max rounded-2xl border border-white/60 bg-white p-4 shadow-lg shadow-slate-200/40 sticky top-20">
+          {/* Compact View + AI Vendor Suggestor Side Panel */}
+          <motion.div variants={fadeInUp} className="flex flex-col gap-3 h-max sm:sticky sm:top-20">
+            {/* AI New Vendor Finder Card (Gemini / OpenAI) */}
+            <div className="rounded-2xl border border-sky-200 bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 p-4 text-white shadow-lg">
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="rounded-lg bg-sky-500/20 p-1.5 text-sky-300">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-sky-300">
+                      AI New Vendor Finder
+                    </p>
+                    <h2 className="text-sm font-black tracking-tight text-white">
+                      Gemini / ChatGPT Search
+                    </h2>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 rounded-lg bg-white/10 p-0.5 text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiProvider("gemini");
+                      setAiSearchError("");
+                    }}
+                    className={`rounded-md px-2 py-1 transition ${
+                      aiProvider === "gemini"
+                        ? "bg-sky-500 text-white"
+                        : "text-sky-200 hover:text-white"
+                    }`}
+                  >
+                    Gemini
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiProvider("openai");
+                      setAiSearchError("");
+                    }}
+                    className={`rounded-md px-2 py-1 transition ${
+                      aiProvider === "openai"
+                        ? "bg-emerald-500 text-white"
+                        : "text-sky-200 hover:text-white"
+                    }`}
+                  >
+                    OpenAI
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-3 space-y-2">
+                <input
+                  type="text"
+                  list="ai-area-options"
+                  value={areaFilter}
+                  onChange={(e) => setAreaFilter(e.target.value)}
+                  placeholder="Area / City / State (e.g. Gujarat, Raipur)..."
+                  className="h-9 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-medium text-white outline-none placeholder:text-sky-200/60 focus:border-sky-400 focus:bg-white/15"
+                />
+                <datalist id="ai-area-options">
+                  {areaOptions.map((area) => (
+                    <option key={area} value={area} />
+                  ))}
+                </datalist>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-200/80">
+                    <Globe className="h-3 w-3 text-cyan-300" />
+                    {productFilter.trim()
+                      ? `${productFilter.trim()} • ${areaFilter.trim() || stateFilter.trim() || partyFilter.trim() || "India"}`
+                      : "Searches outside database"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyInput((prev) => !prev)}
+                    className="text-[10px] font-semibold text-sky-200 underline hover:text-white"
+                  >
+                    {(aiProvider === "openai" ? openaiKey : geminiKey)
+                      ? "Change API Key"
+                      : `Set ${aiProvider === "openai" ? "OpenAI" : "Gemini"} Key`}
+                  </button>
+                </div>
+
+                {showKeyInput && (
+                  <input
+                    type="password"
+                    value={aiProvider === "openai" ? openaiKey : geminiKey}
+                    onChange={(e) =>
+                      aiProvider === "openai"
+                        ? setOpenaiKey(e.target.value)
+                        : setGeminiKey(e.target.value)
+                    }
+                    placeholder={
+                      aiProvider === "openai"
+                        ? "Paste OpenAI API Key (sk-...)..."
+                        : "Paste Gemini API Key (AIza...)..."
+                    }
+                    className="h-8 w-full rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs text-white outline-none placeholder:text-sky-200/50"
+                  />
+                )}
+              </div>
+
+              {!productFilter.trim() ? (
+                <p className="mt-3 text-xs leading-relaxed text-sky-100/80">
+                  <strong>All Products</strong> me koi product select ya type karein — phir AI button se <strong>{aiProvider === "openai" ? "ChatGPT" : "Gemini"}</strong> ke through naye vendors (naam + number) search karein.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={handleFindNewVendors}
+                    disabled={aiSearching}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 px-3 py-2 text-xs font-bold text-white shadow transition hover:from-cyan-400 hover:to-sky-400 disabled:opacity-60"
+                  >
+                    {aiSearching ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Searching via {aiProvider === "openai" ? "OpenAI" : "Gemini"}…
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Find New Vendors ({aiProvider === "openai" ? "ChatGPT" : "Gemini"})
+                      </>
+                    )}
+                  </button>
+
+                  {aiSearchError && (
+                    <p className="text-[11px] text-amber-300">{aiSearchError}</p>
+                  )}
+
+                  {aiNewVendors.length > 0 && (
+                    <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+                      {aiNewVendors.map((nv, idx) => (
+                        <div
+                          key={`new-v-${idx}`}
+                          className="rounded-xl border border-cyan-400/30 bg-cyan-950/50 p-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-bold text-white truncate">
+                              {nv.name}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => handleAddSuggestedVendor(nv)}
+                              className="rounded-md bg-cyan-500 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-cyan-400 shrink-0"
+                            >
+                              + Add
+                            </button>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-cyan-100/80 truncate">
+                            {nv.location || areaFilter || stateFilter || "India"}
+                            {nv.contactPerson ? ` • ${nv.contactPerson}` : ""}
+                          </p>
+                          {nv.phone && (
+                            <a
+                              href={`tel:${nv.phone}`}
+                              className="mt-1 inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-400"
+                            >
+                              <Phone className="h-2.5 w-2.5" />
+                              {nv.phone}
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Quick 1-Click Web Search Links */}
+                  <div className="grid grid-cols-2 gap-1.5 border-t border-white/15 pt-2.5">
+                    {[
+                      {
+                        label: "Google",
+                        url: `https://www.google.com/search?q=${encodeURIComponent(
+                          `${productFilter} supplier dealer in ${areaFilter || stateFilter || partyFilter || "India"} contact number`
+                        )}`,
+                      },
+                      {
+                        label: "IndiaMART",
+                        url: `https://dir.indiamart.com/search.mp?ss=${encodeURIComponent(
+                          `${productFilter} ${areaFilter || stateFilter || partyFilter || ""}`.trim()
+                        )}`,
+                      },
+                      {
+                        label: "Justdial",
+                        url: `https://www.justdial.com/${encodeURIComponent(
+                          (areaFilter || stateFilter || partyFilter || "India").trim()
+                        )}/${encodeURIComponent(productFilter.trim())}`,
+                      },
+                      {
+                        label: "TradeIndia",
+                        url: `https://www.tradeindia.com/search.html?keyword=${encodeURIComponent(
+                          `${productFilter} ${areaFilter || stateFilter || partyFilter || ""}`.trim()
+                        )}`,
+                      },
+                    ].map((site) => (
+                      <a
+                        key={site.label}
+                        href={site.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2 py-1.5 text-[11px] font-semibold text-sky-100 hover:bg-white/20 transition"
+                      >
+                        {site.label}
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="hidden sm:flex flex-col gap-3 rounded-2xl border border-white/60 bg-white p-4 shadow-lg shadow-slate-200/40">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.25em] text-violet-500">Compact List</p>
@@ -671,6 +1294,7 @@ const VendorSearch = () => {
                   + {filteredVendors.length - 15} more hidden
                 </div>
               )}
+            </div>
             </div>
           </motion.div>
         </motion.div>
@@ -721,40 +1345,154 @@ const VendorSearch = () => {
 
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div className="sm:col-span-2">
-                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Party Name *</label>
-                      <input required name="Party Name" value={formData["Party Name"]} onChange={handleFormChange} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition-colors focus:border-cyan-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-500/10" placeholder="E.g., Global Traders" />
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">Party Name *</label>
+                      <input required name="Party Name" value={formData["Party Name"]} onChange={handleFormChange} className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 transition-colors focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-500/15" placeholder="E.g., Global Traders" />
                     </div>
                     <div>
-                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">State Name</label>
-                      <input name="State Name" value={formData["State Name"]} onChange={handleFormChange} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition-colors focus:border-cyan-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-500/10" placeholder="E.g., Maharashtra" />
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">State Name</label>
+                      <input name="State Name" value={formData["State Name"]} onChange={handleFormChange} className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 transition-colors focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-500/15" placeholder="E.g., Maharashtra" />
                     </div>
                     <div>
-                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">GST Number</label>
-                      <input name="Gst Number" value={formData["Gst Number"]} onChange={handleFormChange} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition-colors focus:border-cyan-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-500/10" placeholder="27XXXX..." />
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">GST Number</label>
+                      <input name="Gst Number" value={formData["Gst Number"]} onChange={handleFormChange} className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 transition-colors focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-500/15" placeholder="27XXXX..." />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Billing Address</label>
-                      <textarea name="Billing address" value={formData["Billing address"]} onChange={handleFormChange} rows={2} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition-colors focus:border-cyan-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-500/10" placeholder="Full registered address" />
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">Billing Address</label>
+                      <textarea name="Billing address" value={formData["Billing address"]} onChange={handleFormChange} rows={2} className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 transition-colors focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-500/15" placeholder="Full registered address" />
                     </div>
                     <div>
-                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Contact Person</label>
-                      <input name="Contact Person" value={formData["Contact Person"]} onChange={handleFormChange} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition-colors focus:border-cyan-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-500/10" placeholder="Primary contact name" />
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">Contact Person</label>
+                      <input name="Contact Person" value={formData["Contact Person"]} onChange={handleFormChange} className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 transition-colors focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-500/15" placeholder="Primary contact name" />
                     </div>
                     <div>
-                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Whatsapp Number</label>
-                      <input name="Whatsapp Number Contact Person" value={formData["Whatsapp Number Contact Person"]} onChange={handleFormChange} type="tel" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition-colors focus:border-cyan-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-500/10" placeholder="10-digit number" />
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">Whatsapp Number</label>
+                      <input name="Whatsapp Number Contact Person" value={formData["Whatsapp Number Contact Person"]} onChange={handleFormChange} type="tel" className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 transition-colors focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-500/15" placeholder="10-digit number" />
                     </div>
-                    <div className="sm:col-span-2">
-                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Products They Sell</label>
-                      <input name="Products They Sell" value={formData["Products They Sell"]} onChange={handleFormChange} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition-colors focus:border-cyan-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-500/10" placeholder="E.g., 10PPM, MHO, LDO (comma separated)" />
+                    <div ref={formProductRef} className="sm:col-span-2 relative">
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        Products They Sell
+                      </label>
+
+                      {selectedFormProducts.length > 0 && (
+                        <div className="mb-2 flex flex-wrap gap-1.5">
+                          {selectedFormProducts.map((prod) => (
+                            <span
+                              key={prod}
+                              className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm"
+                            >
+                              {prod}
+                              <button
+                                type="button"
+                                onClick={() => toggleFormProduct(prod)}
+                                className="text-cyan-100 hover:text-white"
+                                aria-label={`Remove ${prod}`}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={formProductSearch}
+                          onFocus={() => setFormProductOpen(true)}
+                          onChange={(e) => {
+                            setFormProductSearch(e.target.value);
+                            setFormProductOpen(true);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && formProductSearch.trim()) {
+                              e.preventDefault();
+                              handleAddMasterProduct(formProductSearch.trim());
+                            }
+                          }}
+                          placeholder="Select or search products (stored as MHO/MTO)..."
+                          className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 pr-10 text-sm font-semibold text-slate-900 placeholder:text-slate-500 transition-colors focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-500/15"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setFormProductOpen((prev) => !prev)}
+                          className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-600 hover:text-slate-900"
+                          aria-label="Toggle product master dropdown"
+                        >
+                          <ChevronDown
+                            className={`h-4 w-4 transition-transform ${
+                              formProductOpen ? "rotate-180" : ""
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      {formProductOpen && (
+                        <div className="absolute left-0 right-0 z-30 mt-1.5 max-h-56 overflow-y-auto rounded-xl border-2 border-slate-300 bg-white p-2.5 shadow-2xl">
+                          {formProductOptions.length === 0 ? (
+                            <div className="px-2 py-1.5 text-xs font-semibold text-slate-600">
+                              No matching products in Product Master.
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {formProductOptions.map((prod) => {
+                                const isSelected = selectedFormProducts.some(
+                                  (p) => p.toLowerCase() === prod.toLowerCase()
+                                );
+                                return (
+                                  <button
+                                    type="button"
+                                    key={prod}
+                                    onClick={() => toggleFormProduct(prod)}
+                                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                                      isSelected
+                                        ? "border-cyan-600 bg-cyan-600 text-white shadow-sm"
+                                        : "border-slate-300 bg-slate-50 text-slate-800 hover:border-cyan-500 hover:bg-cyan-50"
+                                    }`}
+                                  >
+                                    <span>{prod}</span>
+                                    {isSelected && (
+                                      <CheckCircle2 className="h-3.5 w-3.5 text-white shrink-0" />
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {formProductSearch.trim() &&
+                            !masterProducts.some(
+                              (p) =>
+                                p.toLowerCase() ===
+                                formProductSearch.trim().toLowerCase()
+                            ) && (
+                              <button
+                                type="button"
+                                disabled={addingProduct}
+                                onClick={() =>
+                                  handleAddMasterProduct(formProductSearch.trim())
+                                }
+                                className="mt-2 flex w-full items-center gap-2 rounded-lg border border-cyan-300 bg-cyan-50 px-3 py-2 text-left text-xs font-bold text-cyan-800 hover:bg-cyan-100 disabled:opacity-60"
+                              >
+                                {addingProduct ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Plus className="h-3.5 w-3.5" />
+                                )}
+                                {addingProduct
+                                  ? "Saving to Product Master..."
+                                  : `Add "${formProductSearch.trim()}" to Product Master`}
+                              </button>
+                            )}
+                        </div>
+                      )}
                     </div>
                     <div>
-                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Payment Term</label>
-                      <input name="Payment Term" value={formData["Payment Term"]} onChange={handleFormChange} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition-colors focus:border-cyan-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-500/10" placeholder="E.g., Advance, 15 days" />
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">Payment Term</label>
+                      <input name="Payment Term" value={formData["Payment Term"]} onChange={handleFormChange} className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 transition-colors focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-500/15" placeholder="E.g., Advance, 15 days" />
                     </div>
                     <div>
-                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Credit Limit</label>
-                      <input name="Credit Litmit" value={formData["Credit Litmit"]} onChange={handleFormChange} type="number" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 transition-colors focus:border-cyan-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-cyan-500/10" placeholder="Amount if applicable" />
+                      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">Credit Limit</label>
+                      <input name="Credit Litmit" value={formData["Credit Litmit"]} onChange={handleFormChange} type="number" className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 placeholder:text-slate-500 transition-colors focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-500/15" placeholder="Amount if applicable" />
                     </div>
                   </div>
                 </form>
