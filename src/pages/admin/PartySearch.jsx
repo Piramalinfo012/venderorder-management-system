@@ -112,16 +112,7 @@ const VendorSearch = () => {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const commodityDropdownRef = useRef(null);
 
-  // AI External New Vendor Finder State
-  const [aiProvider, setAiProvider] = useState(
-    () => localStorage.getItem("vendor-admin:ai-provider") || "gemini"
-  );
-  const [geminiKey, setGeminiKey] = useState(
-    () =>
-      import.meta.env.VITE_GEMINI_API_KEY ||
-      localStorage.getItem("vendor-admin:gemini-key") ||
-      ""
-  );
+  // AI External New Vendor Finder State (OpenAI)
   const [openaiKey, setOpenaiKey] = useState(
     () =>
       import.meta.env.VITE_OPENAI_API_KEY ||
@@ -447,26 +438,17 @@ const VendorSearch = () => {
       return;
     }
 
-    const activeKey = (aiProvider === "openai" ? openaiKey : geminiKey).trim();
+    const activeKey = openaiKey.trim();
     if (!activeKey) {
       setShowKeyInput(true);
-      setAiSearchError(
-        `Live AI search ke liye ${
-          aiProvider === "openai" ? "OpenAI (ChatGPT)" : "Gemini"
-        } API key daalein.`
-      );
+      setAiSearchError("Live AI search ke liye OpenAI (ChatGPT) API key daalein.");
       return;
     }
 
     try {
       setAiSearching(true);
       setAiSearchError("");
-      localStorage.setItem("vendor-admin:ai-provider", aiProvider);
-      if (aiProvider === "openai") {
-        localStorage.setItem("vendor-admin:openai-key", activeKey);
-      } else {
-        localStorage.setItem("vendor-admin:gemini-key", activeKey);
-      }
+      localStorage.setItem("vendor-admin:openai-key", activeKey);
 
       const targetArea =
         [areaFilter.trim(), stateFilter.trim()].filter(Boolean).join(", ") ||
@@ -483,71 +465,33 @@ const VendorSearch = () => {
 
       const prompt = `Search the web and find 5 real industrial suppliers, dealers, or manufacturers of "${product}"${extraFocus} located specifically in "${targetArea}". Every vendor MUST be located in "${targetArea}" (do NOT return vendors from other states/regions). Do NOT include these existing vendors: ${existingNames}. Return ONLY a valid JSON array (no markdown, no extra text) with objects having keys: "name", "location", "phone", "contactPerson", "source".`;
 
-      let rawText = "";
+      const res = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${activeKey}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          tools: [{ type: "web_search_preview" }],
+          input: prompt,
+        }),
+      });
 
-      if (aiProvider === "openai") {
-        const res = await fetch("https://api.openai.com/v1/responses", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${activeKey}`,
-          },
-          body: JSON.stringify({
-            model: "gpt-4o-mini",
-            tools: [{ type: "web_search_preview" }],
-            input: prompt,
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(
-            data?.error?.message || `OpenAI request failed (${res.status})`
-          );
-        }
-
-        rawText =
-          data?.output_text ||
-          data?.output
-            ?.flatMap((item) => item?.content || [])
-            ?.map((c) => c?.text || "")
-            ?.join("\n") ||
-          "";
-      } else {
-        const geminiEndpoint = activeKey.startsWith("AQ.")
-          ? `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-              activeKey
-            )}`
-          : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-              activeKey
-            )}`;
-
-        const res = await fetch(geminiEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [{ text: prompt }],
-              },
-            ],
-            tools: [{ google_search: {} }],
-          }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(
-            data?.error?.message || `Gemini request failed (${res.status})`
-          );
-        }
-
-        rawText =
-          data?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || "")
-            .join("\n") || "";
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(
+          data?.error?.message || `OpenAI request failed (${res.status})`
+        );
       }
+
+      const rawText =
+        data?.output_text ||
+        data?.output
+          ?.flatMap((item) => item?.content || [])
+          ?.map((c) => c?.text || "")
+          ?.join("\n") ||
+        "";
 
       const jsonMatch = rawText.match(/\[[\s\S]*\]/);
       if (!jsonMatch) {
@@ -1067,39 +1011,9 @@ const VendorSearch = () => {
                       AI New Vendor Finder
                     </p>
                     <h2 className="text-sm font-black tracking-tight text-white">
-                      Gemini / ChatGPT Search
+                      ChatGPT Vendor Search
                     </h2>
                   </div>
-                </div>
-                <div className="flex items-center gap-1 rounded-lg bg-white/10 p-0.5 text-[10px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAiProvider("gemini");
-                      setAiSearchError("");
-                    }}
-                    className={`rounded-md px-2 py-1 transition ${
-                      aiProvider === "gemini"
-                        ? "bg-sky-500 text-white"
-                        : "text-sky-200 hover:text-white"
-                    }`}
-                  >
-                    Gemini
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAiProvider("openai");
-                      setAiSearchError("");
-                    }}
-                    className={`rounded-md px-2 py-1 transition ${
-                      aiProvider === "openai"
-                        ? "bg-emerald-500 text-white"
-                        : "text-sky-200 hover:text-white"
-                    }`}
-                  >
-                    OpenAI
-                  </button>
                 </div>
               </div>
 
@@ -1130,26 +1044,16 @@ const VendorSearch = () => {
                     onClick={() => setShowKeyInput((prev) => !prev)}
                     className="text-[10px] font-semibold text-sky-200 underline hover:text-white"
                   >
-                    {(aiProvider === "openai" ? openaiKey : geminiKey)
-                      ? "Change API Key"
-                      : `Set ${aiProvider === "openai" ? "OpenAI" : "Gemini"} Key`}
+                    {openaiKey ? "Change API Key" : "Set OpenAI Key"}
                   </button>
                 </div>
 
                 {showKeyInput && (
                   <input
                     type="password"
-                    value={aiProvider === "openai" ? openaiKey : geminiKey}
-                    onChange={(e) =>
-                      aiProvider === "openai"
-                        ? setOpenaiKey(e.target.value)
-                        : setGeminiKey(e.target.value)
-                    }
-                    placeholder={
-                      aiProvider === "openai"
-                        ? "Paste OpenAI API Key (sk-...)..."
-                        : "Paste Gemini API Key (AIza...)..."
-                    }
+                    value={openaiKey}
+                    onChange={(e) => setOpenaiKey(e.target.value)}
+                    placeholder="Paste OpenAI API Key (sk-...)..."
                     className="h-8 w-full rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs text-white outline-none placeholder:text-sky-200/50"
                   />
                 )}
@@ -1157,7 +1061,7 @@ const VendorSearch = () => {
 
               {!productFilter.trim() ? (
                 <p className="mt-3 text-xs leading-relaxed text-sky-100/80">
-                  <strong>All Products</strong> me koi product select ya type karein — phir AI button se <strong>{aiProvider === "openai" ? "ChatGPT" : "Gemini"}</strong> ke through naye vendors (naam + number) search karein.
+                  <strong>All Products</strong> me koi product select ya type karein — phir AI button se <strong>ChatGPT</strong> ke through naye vendors (naam + number) search karein.
                 </p>
               ) : (
                 <div className="mt-3 space-y-2.5">
@@ -1170,12 +1074,12 @@ const VendorSearch = () => {
                     {aiSearching ? (
                       <>
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Searching via {aiProvider === "openai" ? "OpenAI" : "Gemini"}…
+                        Searching via OpenAI…
                       </>
                     ) : (
                       <>
                         <Sparkles className="h-3.5 w-3.5" />
-                        Find New Vendors ({aiProvider === "openai" ? "ChatGPT" : "Gemini"})
+                        Find New Vendors (ChatGPT)
                       </>
                     )}
                   </button>
